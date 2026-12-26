@@ -60,15 +60,3 @@ class MatchingEngine:
             self.book.add(order)
 
         return new_trades    
-    
-engine = MatchingEngine()
-engine.book.add(Order(1, Side.SELL, 10100, 5))   # Ana
-engine.book.add(Order(2, Side.SELL, 10100, 5))   # Ben
-engine.book.add(Order(3, Side.SELL, 10200, 10))  # Cy
-
-print(engine.submit(Order(10, Side.BUY, 10100, 8)))
-
-big = Order(11, Side.BUY, 10200, 20)
-print(engine.submit(big))
-print(engine.book.bids)   # expect a 10200 box holding order 11 with 8 shares
-print(engine.book.asks)   # expect {}, since every seller was used up
