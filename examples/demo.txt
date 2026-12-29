@@ -1,0 +1,10 @@
+# Ana, Ben and Cy put up shares for sale
+order 1 sell 10100 5
+order 2 sell 10100 5
+order 3 sell 10200 10
+
+# a buyer arrives
+order 10 buy 10100 8
+
+# Cy changes his mind
+cancel 3
