@@ -59,4 +59,7 @@ class MatchingEngine:
         if order.quantity > 0:
             self.book.add(order)
 
-        return new_trades    
+        return new_trades   
+
+    def cancel(self, order_id: int) -> bool:
+        return self.book.cancel(order_id) 
