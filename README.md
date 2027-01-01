@@ -44,19 +44,19 @@ See [`examples/demo.txt`](examples/demo.txt) for a full example.
 order file → parser.py → main.py (replay) → engine.py ↔ book.py → trades
 ```
 - `order.py`: defines a buy or sell order and checks that it is valid, rejecting it if not.
-- `book.py`:  stores waiting orders by price, finds the best price on each side, and cancels orders.
+- `book.py`: stores waiting orders by price, finds the best price on each side, and cancels orders.
 - `engine.py`: matches new orders against the best available price, using arrival time when prices tie, records the trades, and puts any leftover shares in the book.
 - `parser.py`: turns one line of an order file into an action (an order or a cancel).
 - `main.py`: runs BuckExchange from the command line, replaying an order file line by line and printing the trades and the final book.
 
 ## Design decisions
 - **Prices as integer cents:** In Python, `0.1 + 0.2 == 0.3` evaluates to `False`, because floats can't store most decimals exactly. I chose integer cents because they are exact and faster: $101.00 is stored as `10100`.
-- **Quantities are whole numbers.** I chose `int` for quantity because it is simple and order execution is direct. Fractional shares could be a future improvement.
-- **Arrival order without timestamps.** Orders at the same price wait in a queue. The exchange looks at the order in which they appear and treats the first one as the one that ordered first, since appending puts each new order at the end. Each price level is a `deque`, so removing from the front stays fast however long the queue gets.
-- **Trades happen at the resting order's price.** The order that was already waiting set its price first, so it trades at exactly its limit, while the incoming order gets that price or better. For example, a buy at $105 that meets a sell waiting at $101 trades at $101, so the buyer gets a price improvement. Neither side ever trades at a worse price than they asked for, which is the standard rule on real exchanges.
+- **Quantities are whole numbers:** I chose `int` for quantity because it is simple and order execution is direct. Fractional shares could be a future improvement.
+- **Arrival order without timestamps:** Orders at the same price wait in a queue. The exchange looks at the order in which they appear and treats the first one as the one that ordered first, since appending puts each new order at the end. Each price level is a `deque`, so removing from the front stays fast however long the queue gets.
+- **Trades happen at the resting order's price:** The order that was already waiting set its price first, so it trades at exactly its limit, while the incoming order gets that price or better. For example, a buy at $105 that meets a sell waiting at $101 trades at $101, so the buyer gets a price improvement. Neither side ever trades at a worse price than they asked for, which is the standard rule on real exchanges.
 - **Strict validation:** Orders check types before values: a price given as the text `"5025"` should fail with a clear type error, not crash inside a comparison. I used the stricter `type(x) is int` instead of `isinstance`, because in Python `True` counts as an int, so `isinstance` would accept `True` as a price of 1 cent. BuckExchange only accepts plain integers for money and quantities.
-- **Empty price levels are removed.** Every price level in the book must hold at least one order. When the last order at a price is filled or cancelled, that price is deleted. Otherwise `best_ask()` or `best_bid()` would still report a price with nobody there, and the engine would try to trade with the front of an empty queue and crash. The engine, cancels and tests all rely on this rule.
-- **Bad input stops the replay.** If a line in an order file is invalid, BuckExchange stops and reports the line number rather than skipping it. Skipping could quietly change every trade after it: if a skipped line was a cancel, an order that should have been removed could still trade. Stopping with a clear error and a non-zero exit code means the mistake is noticed and fixed, including by CI.
+- **Empty price levels are removed:** Every price level in the book must hold at least one order. When the last order at a price is filled or cancelled, that price is deleted. Otherwise `best_ask()` or `best_bid()` would still report a price with nobody there, and the engine would try to trade with the front of an empty queue and crash. The engine, cancels and tests all rely on this rule.
+- **Bad input stops the replay:** If a line in an order file is invalid, BuckExchange stops and reports the line number rather than skipping it. Skipping could quietly change every trade after it: if a skipped line was a cancel, an order that should have been removed could still trade. Stopping with a clear error and a non-zero exit code means the mistake is noticed and fixed, including by CI.
 
 ## Testing
 34 tests written with Python's built-in `unittest`, covering order validation, the order book, matching, cancels, the file parser and full replays. GitHub Actions runs them on Python 3.10, 3.12, 3.13 and 3.14 on every push, and also runs the demo file to check the program itself works.
@@ -84,3 +84,4 @@ Next steps:
 - Speed benchmarks and optimisations
 - Saving trade history to SQLite
 - A live web dashboard
+
